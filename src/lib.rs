@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! SigmaOS-evdev: evdev component model.
 //!
 //! Real implementation: evdev_items, events, validation, deterministic storage.

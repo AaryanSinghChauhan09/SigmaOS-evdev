@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS-evdev — input device inventory.
 //!
 //! Parses /proc/bus/input/devices for handlers (eventN, mouseN,

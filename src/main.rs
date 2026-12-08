@@ -1,164 +1,62 @@
-//! SigmaOS-evdev — CLI over the persistent evdev-item store.
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! sigmaos-input — input device CLI.
 //!
-//! Commands:
-//!   evdev-item add <id> <name> [kind] [detail]
-//!   evdev-item list
-//!   event add <id> <subject> [detail] [timestamp]
-//!   event list
-//!   stats
-//!
-//! Store location: `--store PATH`, `$SIGMAOS_EVDEV_STORE`, else
-//! `$XDG_STATE_HOME/sigmaos/evdev.db`.
+//! Usage:
+//!   sigmaos-input list           # all input devices
+//!   sigmaos-input devices        # same as list
+//!   sigmaos-input kinds          # kind histogram
+//!   sigmaos-input unbound        # devices without event nodes
+//!   sigmaos-input <kind>         # filter by kind (mouse/keyboard/...)
 
-use std::path::PathBuf;
+use evdev as lib;
+use std::collections::BTreeMap;
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
-
-use evdev::{Evdev, EvdevItem, Event};
-
-fn fail(msg: impl std::fmt::Display) -> ExitCode {
-    eprintln!("sigmaos-evdev: {msg}");
-    ExitCode::FAILURE
-}
-
-fn usage() -> ! {
-    eprintln!(
-        "usage: sigmaos-evdev [--store PATH] <command>\n\
-         \n\
-         commands:\n\
-         \x20 evdev-item add <id> <name> [kind] [detail]\n\
-         \x20 evdev-item list\n\
-         \x20 event add <id> <subject> [detail] [timestamp]\n\
-         \x20 event list\n\
-         \x20 stats"
-    );
-    std::process::exit(2);
-}
-
-fn store_path(args: &[String]) -> Result<(PathBuf, Vec<String>), ExitCode> {
-    let mut path = std::env::var("SIGMAOS_EVDEV_STORE")
-        .map(PathBuf::from)
-        .ok()
-        .or_else(|| {
-            std::env::var("XDG_STATE_HOME")
-                .ok()
-                .map(|d| PathBuf::from(d).join("sigmaos/evdev.db"))
-        })
-        .or_else(|| {
-            std::env::var("HOME")
-                .ok()
-                .map(|h| PathBuf::from(h).join(".local/state/sigmaos/evdev.db"))
-        })
-        .unwrap_or_else(|| PathBuf::from("evdev.db"));
-    let mut rest = Vec::new();
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        if a == "--store" {
-            match it.next() {
-                Some(p) => path = PathBuf::from(p),
-                None => return Err(fail("--store requires a path")),
-            }
-        } else {
-            rest.push(a.clone());
-        }
-    }
-    Ok((path, rest))
-}
-
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-}
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.iter().any(|a| a == "--help" || a == "-h") {
-        usage();
-    }
-    let (path, rest) = match store_path(&args) {
-        Ok(v) => v,
-        Err(code) => return code,
-    };
-    let mut store = match Evdev::load_from(&path) {
-        Ok(s) => s,
-        Err(e) => return fail(format!("cannot load {}: {e}", path.display())),
-    };
-    let (cmd, rest) = match rest.split_first() {
-        Some((c, sub)) => (c.as_str(), sub),
-        None => usage(),
-    };
-
-    let mut dirty = false;
+    let args: Vec<String> = std::env::args().collect();
+    let cmd = args.get(1).map(String::as_str).unwrap_or("list");
+    let devs = lib::live_devices();
     match cmd {
-        "evdev-item" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, name) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(n)) => (i.clone(), n.clone()),
-                    _ => usage(),
-                };
-                let kind = rest.get(3).cloned().unwrap_or_else(|| "default".into());
-                let detail = rest.get(4).cloned().unwrap_or_default();
-                match store.add_evdev_item(EvdevItem {
-                    id,
-                    name,
-                    kind,
-                    detail,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
-                }
+        "list" | "devices" => {
+            for d in &devs {
+                let kinds = lib::supported_types(d).join(",");
+                println!(
+                    "{:<28} {:<12} {} [{}]",
+                    d.name,
+                    lib::classify(d),
+                    d.event_nodes.join(" "),
+                    kinds
+                );
             }
-            Some("list") => {
-                for it in store.evdev_items() {
-                    println!("{}\t{}\t{}\t{}", it.id, it.name, it.kind, it.detail);
-                }
-            }
-            _ => usage(),
-        },
-        "event" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, subject) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(s)) => (i.clone(), s.clone()),
-                    _ => usage(),
-                };
-                let detail = rest.get(3).cloned().unwrap_or_default();
-                let timestamp = match rest.get(4) {
-                    Some(t) => match t.parse::<u64>() {
-                        Ok(v) => v,
-                        Err(_) => return fail(format!("invalid timestamp: {t}")),
-                    },
-                    None => now(),
-                };
-                match store.add_event(Event {
-                    id,
-                    subject,
-                    detail,
-                    timestamp,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
-                }
-            }
-            Some("list") => {
-                for e in store.events() {
-                    println!("{}\t{}\t{}\t{}", e.id, e.subject, e.timestamp, e.detail);
-                }
-            }
-            _ => usage(),
-        },
-        "stats" => {
-            println!("evdev-items: {}", store.evdev_item_count());
-            println!("events: {}", store.event_count());
+            println!("# {} device(s)", devs.len());
+            ExitCode::SUCCESS
         }
-        _ => usage(),
-    }
-
-    if dirty {
-        if let Err(e) = store.save_to(&path) {
-            return fail(format!("cannot save {}: {e}", path.display()));
+        "kinds" => {
+            let mut hist: BTreeMap<&str, usize> = BTreeMap::new();
+            for d in &devs {
+                *hist.entry(lib::classify(d)).or_default() += 1;
+            }
+            for (k, n) in hist {
+                println!("{k}: {n}");
+            }
+            ExitCode::SUCCESS
+        }
+        "unbound" => {
+            for d in devs.iter().filter(|d| lib::unbound(d)) {
+                println!("{} ({})", d.name, d.phys);
+            }
+            ExitCode::SUCCESS
+        }
+        _ => {
+            let filtered: Vec<_> = devs.iter().filter(|d| lib::classify(d) == cmd).collect();
+            if filtered.is_empty() && cmd != "list" && cmd != "devices" {
+                eprintln!("usage: sigmaos-input <list|devices|kinds|unbound|mouse|keyboard|touchpad|gamepad|joystick|tablet>");
+                return ExitCode::from(2);
+            }
+            for d in filtered {
+                println!("{} {}", d.name, d.event_nodes.join(" "));
+            }
+            ExitCode::SUCCESS
         }
     }
-    ExitCode::SUCCESS
 }

@@ -1,6 +1,6 @@
 ---
 name: sigmaos-evdev-maintenance
-description: Maintain SigmaOS-evdev (system): evdev component
+description: "Maintain SigmaOS-evdev (system): evdev component"
 ---
 
 # SigmaOS-evdev Maintenance & Parity Skill

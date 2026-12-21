@@ -3,7 +3,7 @@ name = "SigmaOS-evdev"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "evdev component"
+description = "input device inventory"
 upstream = []
 
 [contract]

@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** evdev component
+- **Description:** input device inventory
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-evdev` · Version `0.1.0` · Kind `hardware` · Category `Hardware`
 - **Declared Maturity:** `Implemented` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No

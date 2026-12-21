@@ -7,7 +7,7 @@ description = "input device inventory"
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-evdev"]
 depends_on = []
 
 [maturity]

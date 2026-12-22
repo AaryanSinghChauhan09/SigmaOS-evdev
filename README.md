@@ -1,6 +1,6 @@
 # SigmaOS-evdev
 
-- **Description:** evdev component
+- **Description:** input device inventory
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 2 source file(s), ~321 non-empty LOC
 - **Tests:** `tests/` present

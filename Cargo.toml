@@ -3,7 +3,7 @@ name = "SigmaOS-evdev"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS evdev component - hardware"
+description = "input device inventory"
 
 [lib]
 name = "evdev"

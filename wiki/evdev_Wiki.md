@@ -4,7 +4,7 @@ evdev component
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-evdev`
 - **Maturity:** Implemented
 - **Language:** rust
 

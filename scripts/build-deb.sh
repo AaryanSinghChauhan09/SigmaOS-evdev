@@ -61,7 +61,7 @@ trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "${STAGE}/DEBIAN" \
          "${STAGE}/usr/bin" \
          "${STAGE}/usr/share/doc/sigmaos-evdev"
-install -m 755 "target/${TARGET_SUBDIR}${PROFILE}/SigmaOS-evdev" \
+install -m 755 "target/${TARGET_SUBDIR}${PROFILE}/SigmaOS_evdev" \
         "${STAGE}/usr/bin/sigmaos-evdev"
 install -m 644 debian/copyright \
         "${STAGE}/usr/share/doc/sigmaos-evdev/copyright"

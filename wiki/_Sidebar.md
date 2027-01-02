@@ -1,6 +1,7 @@
 ## SigmaOS-evdev
 
 - [Home](Home.md)
+- [Development-Plan](Development-Plan.md) — SigmaOS-evdev — Development Plan
 - [evdev_Wiki](evdev_Wiki.md) — SigmaOS-evdev Component Wiki
 
 ## Fleet
